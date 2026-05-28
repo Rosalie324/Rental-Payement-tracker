@@ -1,11 +1,19 @@
 const express = require('express');
 const cors = require('cors');
+const path = require('path');
 const pool = require('./database');
 
 const app = express();
 app.use(cors());
 app.use(express.json());
-app.use(express.static('.'));
+
+// Servir les fichiers statiques du dossier courant
+app.use(express.static(__dirname));
+
+// Route par défaut pour servir index.html
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
 
 // 1. GET tous les locataires
 app.get('/api/tenants', async (req, res) => {
@@ -81,6 +89,7 @@ app.delete('/api/payments/:id', async (req, res) => {
   }
 });
 
-app.listen(3000, () => {
-  console.log('Server running at http://localhost:3000');
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
 });
