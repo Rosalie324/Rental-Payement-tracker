@@ -1,5 +1,6 @@
-const sqlite3 = require('sqlite3').verbose();
-const db = new sqlite3.Database('./rentals.db');
+const sqlite3 = require('path');
+const dbPath = process.env.DB_PATH || './rentals.db';
+const db = new sqlite3.Database('dbPath');
 
 db.serialize(() => {
   // Créer les tables avec la nouvelle structure
