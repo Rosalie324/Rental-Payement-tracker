@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Rental Payment Tracker</title>
+    <link rel="stylesheet" href="style.css">
+    <link href='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css' rel='stylesheet' />
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js'></script>
+    <link rel="icon" href="data:;base64,iVBORw0KGgo=">
+</head>
+<body>
+    <div class="container">
+        <!-- En-tête avec titre et boutons -->
+        <div class="header">
+            <h1>🏘️ Rental Payment Tracker</h1>
+            <div class="header-buttons">
+                <button onclick="showExportOptions()" class="header-btn export-history">📊 Exporter Historique</button>  
+                <button onclick="filterUnpaid()" class="header-btn alert">⚠️ Impayés</button>
+                <button onclick="showGlobalHistory()" class="header-btn history">📜 Historique</button>
+                <button onclick="cancelLastPayment()" class="header-btn cancel">↩️ Annuler</button>
+              
+            </div>
+        </div>
+
+        <!-- Bandeau de notification -->
+        <div id="notificationBanner" class="notification-banner">
+            <span>⚠️ <span id="unpaidCount"></span> locataire(s) n'ont pas encore payé ce mois-ci !</span>
+            <button class="view-unpaid-btn" onclick="filterUnpaid()">Voir les impayés</button>
+            <button class="close-notif-btn" onclick="closeNotification()">✖</button>
+        </div>
+
+        <!-- Statistiques -->
+        <div class="stats-dashboard">
+            <div class="stat-card">
+                <div class="stat-icon">🏢</div>
+                <div class="stat-info">
+                    <div class="stat-value" id="totalTenants">0</div>
+                    <div class="stat-label">Locataires</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">💰</div>
+                <div class="stat-info">
+                    <div class="stat-value" id="totalMonthlyRevenue">0</div>
+                    <div class="stat-label">Revenus mensuels (FCFA)</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">✅</div>
+                <div class="stat-info">
+                    <div class="stat-value" id="paidThisMonth">0</div>
+                    <div class="stat-label">Payés ce mois</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⚠️</div>
+                <div class="stat-info">
+                    <div class="stat-value" id="unpaidThisMonth">0</div>
+                    <div class="stat-label">Impayés ce mois</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Barre de progression -->
+        <div class="progress-section">
+            <div class="progress-label">
+                <span>Taux de recouvrement</span>
+                <span id="progressPercent">0%</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Dashboard principal -->
+        <div class="dashboard">
+            <!-- Left Panel: Tenants -->
+            <div class="tenants-panel">
+                <h2>Tenants</h2>
+                <div class="filter-bar">
+                    <select id="propertyFilter" onchange="filterTenants()">
+                        <option value="all">Tous les biens</option>
+                        <option value="appartement">🏢 Appartements (0/4)</option>
+                        <option value="studio">🏠 Studios (0/6)</option>
+                        <option value="bedroom">🛏️ Chambres (0/7)</option>
+                        <option value="shop">🏪 Shops (0/5)</option>
+                        <option value="kiosque">📰 Kiosque (0/1)</option>
+                    </select>
+                </div>
+                <div id="tenants-list"></div>
+                <button onclick="showAddTenantForm()" class="add-btn">+ Add Tenant</button>
+            </div>
+            
+            <!-- Right Panel: Calendar -->
+            <div class="calendar-panel">
+                <div id="calendar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div id="paymentModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h3>Enregistrer un paiement</h3>
+            <div id="modal-details"></div>
+            <input type="number" id="payment-amount" placeholder="Montant">
+            <button onclick="savePayment()">Enregistrer</button>
+            <div class="history-section">
+                <div class="history-title">📜 Historique du locataire</div>
+                <div id="historyList" class="history-list">Chargement...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Tenant Modal -->
+    <div id="tenantModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeTenantModal()">&times;</span>
+            <h3>Ajouter un locataire</h3>
+            <input type="text" id="tenant-name" placeholder="Nom"><br>
+            <input type="text" id="tenant-property" placeholder="Propriété (ex: Shop A-101)"><br>
+            <select id="tenant-type" required>
+                <option value="">Type de bien</option>
+                <option value="appartement">🏢 Appartement</option>
+                <option value="studio">🏠 Studio</option>
+                <option value="bedroom">🛏️ Chambre</option>
+                <option value="shop">🏪 Shop</option>
+                <option value="kiosque">📰 Kiosque</option>
+            </select><br>
+            <input type="number" id="tenant-rent" placeholder="Loyer mensuel"><br>
+            <input type="text" id="tenant-phone" placeholder="Téléphone (optionnel)"><br>
+            <input type="email" id="tenant-email" placeholder="Email (optionnel)"><br>
+            <button onclick="addTenant()">Ajouter</button>
+        </div>
+    </div>
+
+    <!-- Modal Historique Global -->
+    <div id="historyModal" class="history-modal">
+        <div class="history-modal-content">
+            <div class="history-modal-header">
+                <h3>📜 Historique général des paiements</h3>
+                <span class="close-history" onclick="closeHistoryModal()">&times;</span>
+            </div>
+            <div id="globalHistoryList">Chargement...</div>
+        </div>
+    </div>
+
+    <!-- Modal Export Historique -->
+<div id="exportModal" class="modal">
+    <div class="modal-content" style="width: 350px;">
+        <span class="close" onclick="closeExportModal()">&times;</span>
+        <h3>📊 Export Historique des Paiements</h3>
+        <div style="margin: 15px 0;">
+            <label style="display: block; margin-bottom: 10px;">
+                <input type="radio" name="exportType" value="month" checked> Par mois
+            </label>
+            <div id="monthSelector" style="margin-left: 25px; margin-bottom: 15px;">
+                <select id="exportMonth" style="width: auto; padding: 5px;">
+                    <option value="1">Janvier</option>
+                    <option value="2">Février</option>
+                    <option value="3">Mars</option>
+                    <option value="4">Avril</option>
+                    <option value="5">Mai</option>
+                    <option value="6">Juin</option>
+                    <option value="7">Juillet</option>
+                    <option value="8">Août</option>
+                    <option value="9">Septembre</option>
+                    <option value="10">Octobre</option>
+                    <option value="11">Novembre</option>
+                    <option value="12">Décembre</option>
+                </select>
+                <select id="exportYear" style="width: auto; padding: 5px; margin-left: 10px;">
+                    <option value="2025">2025</option>
+                    <option value="2026">2026</option>
+                    <option value="2027">2027</option>
+                </select>
+            </div>
+            <label style="display: block; margin-bottom: 10px;">
+                <input type="radio" name="exportType" value="year"> Par année
+            </label>
+            <div id="yearSelector" style="margin-left: 25px; display: none;">
+                <select id="exportYearOnly" style="width: auto; padding: 5px;">
+                    <option value="2025">2025</option>
+                    <option value="2026">2026</option>
+                    <option value="2027">2027</option>
+                </select>
+            </div>
+        </div>
+        <button onclick="exportPaymentHistory()" style="background: #4CAF50; color: white; padding: 10px; border: none; border-radius: 5px; cursor: pointer;">📥 Exporter</button>
+    </div>
+</div>
+
+    <script src="final.js"></script>
+</body>
+</html>
