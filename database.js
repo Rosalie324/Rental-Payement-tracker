@@ -1,17 +1,20 @@
 const { Pool } = require('pg');
 
+// Utilisation des variables d'environnement de Render
 const pool = new Pool({
-  host: 'aws-0-eu-west-1.pooler.supabase.com',  // ← Celle qui fonctionne !
-  port: 5432,
-  database: 'postgres',
-  user: 'postgres',
-  password: 'Rosalie27God<3',
+  host: process.env.DB_HOST,
+  port: process.env.DB_PORT || 6543,
+  database: process.env.DB_NAME,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
   ssl: { rejectUnauthorized: false }
 });
 
+// Fonction pour créer les tables
 async function initDatabase() {
   const client = await pool.connect();
   try {
+    // Créer la table tenants
     await client.query(`
       CREATE TABLE IF NOT EXISTS tenants (
         id SERIAL PRIMARY KEY,
@@ -24,6 +27,7 @@ async function initDatabase() {
       )
     `);
     
+    // Créer la table payments
     await client.query(`
       CREATE TABLE IF NOT EXISTS payments (
         id SERIAL PRIMARY KEY,
@@ -35,10 +39,12 @@ async function initDatabase() {
       )
     `);
     
+    // Vérifier s'il y a déjà des données
     const result = await client.query('SELECT COUNT(*) FROM tenants');
     const count = parseInt(result.rows[0].count);
     
     if (count === 0) {
+      // Insérer les 23 locataires
       await client.query(`
         INSERT INTO tenants (name, property, property_type, monthly_rent) VALUES 
         ('NOMO Valérie', 'A-101', 'appartement', 60000),
@@ -72,11 +78,14 @@ async function initDatabase() {
     
     console.log('✅ Base de données Supabase connectée avec succès !');
   } catch (err) {
-    console.error('❌ Erreur détaillée:', err.message);
+    console.error('❌ Erreur de connexion à Supabase:', err.message);
+    // Ne pas arrêter l'application, juste logger l'erreur
   } finally {
     client.release();
   }
 }
 
-initDatabase();
+// Appeler l'initialisation mais ne pas bloquer le démarrage
+initDatabase().catch(console.error);
+
 module.exports = pool;
